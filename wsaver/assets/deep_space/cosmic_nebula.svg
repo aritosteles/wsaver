@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
+  <defs>
+    <radialGradient id="nebPink" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f472b6" stop-opacity="0.38"/>
+      <stop offset="40%" stop-color="#db2777" stop-opacity="0.20"/>
+      <stop offset="75%" stop-color="#831843" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.36"/>
+      <stop offset="45%" stop-color="#0284c7" stop-opacity="0.18"/>
+      <stop offset="78%" stop-color="#1e3a8a" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebViolet" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#c084fc" stop-opacity="0.34"/>
+      <stop offset="45%" stop-color="#7e22ce" stop-opacity="0.16"/>
+      <stop offset="80%" stop-color="#3b0764" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebCore" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.75"/>
+      <stop offset="30%" stop-color="#f9a8d4" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Layered translucent nebula clouds -->
+  <ellipse cx="220" cy="240" rx="200" ry="150" transform="rotate(-18 220 240)" fill="url(#nebViolet)"/>
+  <ellipse cx="285" cy="265" rx="185" ry="135" transform="rotate(22 285 265)" fill="url(#nebCyan)"/>
+  <ellipse cx="245" cy="220" rx="165" ry="125" transform="rotate(-8 245 220)" fill="url(#nebPink)"/>
+  <ellipse cx="185" cy="285" rx="130" ry="100" transform="rotate(35 185 285)" fill="url(#nebCyan)"/>
+  <ellipse cx="310" cy="215" rx="125" ry="95" transform="rotate(-30 310 215)" fill="url(#nebPink)"/>
+
+  <!-- Bright ionized knots and young stars inside the nebula -->
+  <circle cx="245" cy="235" r="55" fill="url(#nebCore)"/>
+  <circle cx="290" cy="260" r="40" fill="url(#nebCore)"/>
+  <g fill="#ffffff" fill-opacity="0.85">
+    <circle cx="245" cy="235" r="2.2"/>
+    <circle cx="258" cy="224" r="1.6"/>
+    <circle cx="288" cy="258" r="2.0"/>
+    <circle cx="212" cy="268" r="1.8"/>
+    <circle cx="305" cy="218" r="1.5"/>
+  </g>
+</svg>

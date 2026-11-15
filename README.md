@@ -1,0 +1,158 @@
+# wsaver
+
+An OLED-safe screensaver and idle daemon for Ubuntu GNOME (Wayland and X11), written in pure Python using `python3-gi` (GTK 3, Cairo, GLib, Gio) with zero external dependencies.
+
+![alt text](image.png)
+
+## Quick Start (Run from Repo)
+
+Launch the starfield screensaver immediately:
+
+```bash
+./bin/wsaver
+```
+
+Launch a specific mode or pick one at random:
+
+```bash
+./bin/wsaver -m starfield
+./bin/wsaver -m matrix
+./bin/wsaver -m label
+./bin/wsaver -m random
+./bin/wsaver --list-modes
+```
+
+Run the idle watcher daemon using your Ubuntu **Settings → Power → Screen Blank** timeout:
+
+```bash
+./bin/wsaver --daemon
+```
+
+Run the idle watcher with a custom timeout (e.g. 10 seconds for testing):
+
+```bash
+./bin/wsaver -t 10
+```
+
+---
+
+## Features
+
+- **OLED-Safe Visual Modes (`--mode`):**
+  - `starfield` *(default)*: 3D perspective starfield moving slowly forward through space on a pure black background, with distant slowly-drifting galaxies and nebulae, gently twinkling stars, occasional glowing comets, and random spaceships (Simpsons Rigellian UFO, TIE Fighter, X-Wing, Millennium Falcon, Star Destroyer) flying across the screen.
+  - `matrix`: Classic green Matrix digital rain (Katakana, digits, and symbols) with glowing white-green leading glyphs and fading phosphor trails.
+  - `label`: Pure black fullscreen window with a subtle drifting status label.
+  - `blank`: Pure black screen with no graphics or text.
+  - `random`: Picks a random visual mode each time the screensaver activates.
+- **Custom Images Support:** Drop any `.svg`, `.png`, `.webp`, or `.gif` images into `wsaver/assets/deep_space/` or `wsaver/assets/ships/` (or `~/.local/share/wsaver/deep_space/` and `~/.local/share/wsaver/ships/`) and they will automatically be loaded into the starfield rotation.
+- **Safe D-Bus Session Inhibition:** Uses `Gtk.Application.inhibit()` (`IDLE | SUSPEND`) over D-Bus to prevent GNOME from dimming, blanking, locking the screen, or suspending the system while active — without mutating your persistent `gsettings` configuration. If the process ever crashes or is killed, GNOME automatically restores normal power behavior.
+- **Idle Auto-Start & Ubuntu Power Settings Integration:** Can run as a zero-polling background daemon (`--daemon`) using GNOME Mutter's `org.gnome.Mutter.IdleMonitor` D-Bus interface. Automatically reads and live-syncs with **Settings → Power → Screen Blank** (`org.gnome.desktop.session` `idle-delay`), or accepts a custom timeout via `--timeout` (`-t`).
+- **Wake on Activity:** In idle/daemon mode, moving the mouse, clicking, or pressing any key immediately dismisses the screensaver and re-arms the idle timer. In manual mode, press `ESC` or click anywhere to exit.
+
+---
+
+## Requirements
+
+All dependencies come pre-installed on standard Ubuntu Desktop (22.04+):
+
+- `python3`
+- `python3-gi`, `python3-gi-cairo`, and `gir1.2-gtk-3.0`
+- GNOME Desktop session (`org.gnome.Mutter.IdleMonitor` for `--daemon` mode)
+
+---
+
+## Installation & Auto-Start on Login
+
+Install `wsaver` to `/usr/local/bin/wsaver` and install the `systemd --user` service unit:
+
+```bash
+sudo make install
+```
+
+Enable and start the background idle daemon so it runs automatically whenever you log in:
+
+```bash
+make enable-service
+# equivalent to:
+# systemctl --user daemon-reload
+# systemctl --user enable --now wsaver.service
+```
+
+Check the daemon status or logs at any time:
+
+```bash
+systemctl --user status wsaver.service
+journalctl --user -u wsaver.service -f
+```
+
+To stop and disable auto-start, or uninstall completely:
+
+```bash
+make disable-service
+sudo make uninstall
+```
+
+---
+
+## Command-Line Usage
+
+```text
+usage: wsaver [-h] [-V] [-m {starfield,matrix,label,blank,random}]
+              [--list-modes] [-d] [-t SECONDS] [--respect-inhibitors]
+              [--label LABEL] [--no-label] [--drift-interval SECONDS]
+
+OLED-safe Wayland/X11 screensaver for Ubuntu GNOME. Can be launched
+immediately or run as an idle daemon synced with Ubuntu Power Settings
+(Settings -> Power -> Screen Blank).
+
+options:
+  -h, --help            show this help message and exit
+  -V, --version         show program's version number and exit
+  -m, --mode {starfield,matrix,label,blank,random}
+                        Screensaver display mode (default: starfield)
+  --list-modes          List all available screensaver modes and exit
+  -d, --daemon          Run in the background and automatically start the
+                        screensaver when the system is idle (uses Ubuntu
+                        'Screen Blank' timeout unless -t is set)
+  -t, --timeout SECONDS
+                        Idle timeout in seconds before activating the
+                        screensaver (overrides Ubuntu Power Settings; implies
+                        --daemon)
+  --respect-inhibitors  Do not activate on idle if another application is
+                        inhibiting the GNOME session
+  --label LABEL         Custom status label text for 'label' mode (default:
+                        'wsaver active — Press ESC or click anywhere to exit')
+  --no-label            Show a pure black screen with no graphics or text
+                        (alias for --mode blank)
+  --drift-interval SECONDS
+                        Seconds between label position shifts in 'label' mode
+                        (default: 5.0)
+```
+
+---
+
+## Project Structure
+
+```text
+wsaver/
+├── Makefile                        # Build/install/service management targets
+├── README.md                       # Project documentation
+├── bin/
+│   └── wsaver                      # Executable CLI script
+├── systemd/
+│   └── wsaver.service              # systemd --user service unit
+└── wsaver/
+    ├── __init__.py                 # Package version
+    ├── __main__.py                 # Module entrypoint (python3 -m wsaver)
+    ├── cli.py                      # Argument parsing & CLI entrypoint
+    ├── app.py                      # Gtk.Application & D-Bus session inhibitor
+    ├── idle.py                     # Mutter IdleMonitor & Gio.Settings integration
+    ├── window.py                   # Fullscreen GTK window, cursor & input handling
+    └── views/
+        ├── __init__.py             # Mode registry & view factory
+        ├── drifting_label.py       # Drifting OLED-safe status label widget
+        └── starfield.py            # 3D perspective starfield + comets widget
+```
+---
+## Contributing
+Just open a PR or drop an email

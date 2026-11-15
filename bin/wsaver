@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Executable entrypoint for wsaver."""
+
+import os
+import sys
+
+# Support running both from a repo checkout (./bin/wsaver)
+# and when installed to $(PREFIX)/bin/wsaver with modules in $(PREFIX)/share/wsaver.
+_HERE = os.path.dirname(os.path.realpath(__file__))
+_CANDIDATES = [
+    os.path.dirname(_HERE),
+    os.path.join(os.path.dirname(_HERE), "share", "wsaver"),
+]
+for _path in _CANDIDATES:
+    if os.path.isdir(os.path.join(_path, "wsaver")) and _path not in sys.path:
+        sys.path.insert(0, _path)
+        break
+
+from wsaver.cli import main
+
+if __name__ == "__main__":
+    sys.exit(main())
