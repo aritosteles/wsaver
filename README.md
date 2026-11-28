@@ -4,6 +4,13 @@ An OLED-safe screensaver and idle daemon for Ubuntu GNOME (Wayland and X11), wri
 
 ![alt text](image.png)
 
+## License and disclaimer
+
+Free to download, use, copy, modify, fork, for personal and commercial use, send it to Mars on Elon's ship... Do whatever you wish.
+
+No guarantees, no liability, use at your own risk.
+This is just for fun (and for lack of an integrated screen saver).
+
 ## Quick Start (Run from Repo)
 
 Launch the starfield screensaver immediately:
