@@ -8,14 +8,18 @@ from pathlib import Path
 import sys
 
 from wsaver import __version__
-from wsaver.config import PicturesConfig, apply_cli_overrides, load_config
+from wsaver.config import ParticlesConfig, PicturesConfig, apply_cli_overrides, load_config
 from wsaver.views import MODES, available_mode_choices
 from wsaver.views.drifting_label import DriftingLabelView
+from wsaver.views.particles import PALETTE_CHOICES, STYLE_CHOICES
 from wsaver.views.pictures import FIT_MODES, TRANSITION_CHOICES
 
 _EPILOG = """\
 examples:
   wsaver                                   Launch starfield screensaver immediately
+  wsaver -m particles                      Launch particles screensaver (constellation by default)
+  wsaver -m particles --particles-style swarm --particles-palette cyber
+                                           Launch swirling particle swarm with cyber palette
   wsaver -m pictures --pictures-dir ~/Pictures
                                            Save ~/Pictures and launch photo slideshow
   wsaver -m pictures                       Launch slideshow using the remembered folder
@@ -177,6 +181,76 @@ def build_parser() -> argparse.ArgumentParser:
             "independent photos per monitor (default: disabled)"
         ),
     )
+
+    part_defaults = ParticlesConfig()
+    part_group = parser.add_argument_group(
+        "particles mode options",
+        "Settings passed here are automatically remembered in ~/.config/wsaver/config.json.",
+    )
+    part_group.add_argument(
+        "--particles-style",
+        choices=STYLE_CHOICES,
+        default=None,
+        help=(
+            "Particle simulation style, or 'random' to pick one each activation "
+            f"(default: {part_defaults.style})"
+        ),
+    )
+    part_group.add_argument(
+        "--particles-palette",
+        choices=PALETTE_CHOICES,
+        default=None,
+        help=(
+            "Color palette for particles, or 'random' to pick one each activation "
+            f"(default: {part_defaults.palette})"
+        ),
+    )
+    part_group.add_argument(
+        "--particles-count",
+        type=int,
+        default=None,
+        metavar="N",
+        help=(
+            "Total number of particles across the desktop (10..1000, or 0 for "
+            "auto-scaled default)"
+        ),
+    )
+    part_group.add_argument(
+        "--particles-speed",
+        type=float,
+        default=None,
+        metavar="0.1..5.0",
+        help=(
+            "Simulation speed multiplier for 'particles' mode "
+            f"(default: {part_defaults.speed})"
+        ),
+    )
+    part_group.add_argument(
+        "--particles-brightness",
+        type=float,
+        default=None,
+        metavar="0.1..1.0",
+        help=(
+            "OLED brightness cap multiplier for particles "
+            f"(default: {part_defaults.brightness})"
+        ),
+    )
+    part_group.add_argument(
+        "--particles-link-distance",
+        type=float,
+        default=None,
+        metavar="PX",
+        help=(
+            "Max pixel distance for connecting lines in 'constellation' style "
+            f"(40..400, default: {part_defaults.link_distance})"
+        ),
+    )
+    part_group.add_argument(
+        "--particles-trails",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Enable or disable motion trails in 'swarm' and 'fireflies' styles (default: enabled)",
+    )
     return parser
 
 
@@ -207,6 +281,20 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.pictures_brightness is not None and not (0.05 <= args.pictures_brightness <= 1.0):
         parser.error("--pictures-brightness must be between 0.05 and 1.0.")
+
+    if args.particles_count is not None and args.particles_count != 0 and not (
+        10 <= args.particles_count <= 1000
+    ):
+        parser.error("--particles-count must be between 10 and 1000 (or 0 for auto).")
+
+    if args.particles_speed is not None and not (0.1 <= args.particles_speed <= 5.0):
+        parser.error("--particles-speed must be between 0.1 and 5.0.")
+
+    if args.particles_brightness is not None and not (0.1 <= args.particles_brightness <= 1.0):
+        parser.error("--particles-brightness must be between 0.1 and 1.0.")
+
+    if args.particles_link_distance is not None and not (40.0 <= args.particles_link_distance <= 400.0):
+        parser.error("--particles-link-distance must be between 40 and 400 pixels.")
 
     config = load_config()
     apply_cli_overrides(config, args)

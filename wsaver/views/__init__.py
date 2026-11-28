@@ -12,9 +12,10 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
-from wsaver.config import PicturesConfig, load_config
+from wsaver.config import ParticlesConfig, PicturesConfig, load_config
 from wsaver.views.drifting_label import DriftingLabelView
 from wsaver.views.matrix import MatrixRainView
+from wsaver.views.particles import ParticlesView, ParticlesWorld
 from wsaver.views.pictures import PicturesView, build_picture_views, has_pictures
 from wsaver.views.starfield import StarfieldView, StarfieldWorld
 
@@ -81,6 +82,28 @@ def _build_pictures_views(
     return build_picture_views(pic_cfg, monitor_sizes)
 
 
+def _resolve_particles_config(args: argparse.Namespace) -> ParticlesConfig:
+    cfg = getattr(args, "particles_config", None)
+    if isinstance(cfg, ParticlesConfig):
+        return cfg
+    return load_config().particles
+
+
+def _build_particles_views(
+    args: argparse.Namespace, layout: DesktopLayout
+) -> list[Gtk.Widget]:
+    part_cfg = _resolve_particles_config(args)
+    world = ParticlesWorld(
+        total_width=layout.total_width,
+        total_height=layout.total_height,
+        config=part_cfg,
+    )
+    return [
+        ParticlesView(world=world, offset_x=m.x, offset_y=m.y)
+        for m in layout.monitors
+    ]
+
+
 def _build_blank_views(
     _args: argparse.Namespace, layout: DesktopLayout
 ) -> list[Gtk.Widget]:
@@ -95,6 +118,10 @@ MODES: dict[str, tuple[str, Callable[[argparse.Namespace, DesktopLayout], list[G
     "matrix": (
         "Classic green Matrix digital rain on a pure black background",
         _build_matrix_views,
+    ),
+    "particles": (
+        "Glowing OLED-safe particle simulation (constellation, swarm, or fireflies)",
+        _build_particles_views,
     ),
     "pictures": (
         "Photo slideshow from a folder with random transitions and Ken Burns motion",
@@ -111,7 +138,7 @@ MODES: dict[str, tuple[str, Callable[[argparse.Namespace, DesktopLayout], list[G
 }
 
 # Base modes eligible when `--mode random` is used ('pictures' is added automatically when configured)
-RANDOM_MODES: tuple[str, ...] = ("starfield", "matrix", "label")
+RANDOM_MODES: tuple[str, ...] = ("starfield", "matrix", "particles", "label")
 
 
 def available_mode_choices() -> list[str]:
@@ -152,6 +179,8 @@ __all__ = [
     "MODES",
     "MatrixRainView",
     "MonitorRect",
+    "ParticlesView",
+    "ParticlesWorld",
     "PicturesView",
     "RANDOM_MODES",
     "StarfieldView",

@@ -27,10 +27,24 @@ class PicturesConfig:
 
 
 @dataclass
+class ParticlesConfig:
+    """Persistent settings for the 'particles' visual mode."""
+
+    style: str = "constellation"
+    palette: str = "aurora"
+    count: int | None = None
+    speed: float = 1.0
+    brightness: float = 0.85
+    link_distance: float = 150.0
+    trails: bool = True
+
+
+@dataclass
 class WsaverConfig:
     """Top-level wsaver configuration."""
 
     pictures: PicturesConfig = field(default_factory=PicturesConfig)
+    particles: ParticlesConfig = field(default_factory=ParticlesConfig)
 
 
 def get_config_path() -> Path:
@@ -86,6 +100,34 @@ def load_config(path: Path | None = None) -> WsaverConfig:
             p.recursive = pic_raw["recursive"]
         if isinstance(pic_raw.get("mirror"), bool):
             p.mirror = pic_raw["mirror"]
+
+    part_raw = raw.get("particles")
+    if isinstance(part_raw, dict):
+        pt = cfg.particles
+        if isinstance(part_raw.get("style"), str) and part_raw["style"].strip():
+            pt.style = part_raw["style"]
+        if isinstance(part_raw.get("palette"), str) and part_raw["palette"].strip():
+            pt.palette = part_raw["palette"]
+        if "count" in part_raw:
+            raw_count = part_raw["count"]
+            if raw_count is None:
+                pt.count = None
+            else:
+                try:
+                    c_val = int(raw_count)  # type: ignore[arg-type]
+                    pt.count = max(10, min(1000, c_val)) if c_val > 0 else None
+                except (TypeError, ValueError):
+                    pass
+        if "speed" in part_raw:
+            pt.speed = _clamp_float(part_raw["speed"], pt.speed, 0.1, 5.0)
+        if "brightness" in part_raw:
+            pt.brightness = _clamp_float(part_raw["brightness"], pt.brightness, 0.1, 1.0)
+        if "link_distance" in part_raw:
+            pt.link_distance = _clamp_float(
+                part_raw["link_distance"], pt.link_distance, 40.0, 400.0
+            )
+        if isinstance(part_raw.get("trails"), bool):
+            pt.trails = part_raw["trails"]
 
     return cfg
 
@@ -179,6 +221,51 @@ def apply_cli_overrides(
             p.mirror = val
             changed = True
 
+    pt = config.particles
+
+    if getattr(args, "particles_style", None) is not None:
+        val = str(args.particles_style)
+        if pt.style != val:
+            pt.style = val
+            changed = True
+
+    if getattr(args, "particles_palette", None) is not None:
+        val = str(args.particles_palette)
+        if pt.palette != val:
+            pt.palette = val
+            changed = True
+
+    if getattr(args, "particles_count", None) is not None:
+        raw_c = int(args.particles_count)
+        new_c: int | None = None if raw_c == 0 else raw_c
+        if pt.count != new_c:
+            pt.count = new_c
+            changed = True
+
+    if getattr(args, "particles_speed", None) is not None:
+        val = float(args.particles_speed)
+        if pt.speed != val:
+            pt.speed = val
+            changed = True
+
+    if getattr(args, "particles_brightness", None) is not None:
+        val = float(args.particles_brightness)
+        if pt.brightness != val:
+            pt.brightness = val
+            changed = True
+
+    if getattr(args, "particles_link_distance", None) is not None:
+        val = float(args.particles_link_distance)
+        if pt.link_distance != val:
+            pt.link_distance = val
+            changed = True
+
+    if getattr(args, "particles_trails", None) is not None:
+        val = bool(args.particles_trails)
+        if pt.trails != val:
+            pt.trails = val
+            changed = True
+
     if changed:
         try:
             save_config(config, path=path)
@@ -186,4 +273,5 @@ def apply_cli_overrides(
             print(f"Warning: could not save config: {exc}", file=sys.stderr)
 
     args.pictures_config = p
+    args.particles_config = pt
     return changed

@@ -24,6 +24,8 @@ Launch a specific mode or pick one at random:
 ```bash
 ./bin/wsaver -m starfield
 ./bin/wsaver -m matrix
+./bin/wsaver -m particles
+./bin/wsaver -m particles --particles-style swarm --particles-palette cyber
 ./bin/wsaver -m pictures --pictures-dir ~/Pictures   # remembers folder for future runs
 ./bin/wsaver -m pictures                             # reuses remembered folder
 ./bin/wsaver -m label
@@ -50,6 +52,7 @@ Run the idle watcher with a custom timeout (e.g. 10 seconds for testing):
 - **OLED-Safe Visual Modes (`--mode`):**
   - `starfield` *(default)*: 3D perspective starfield moving slowly forward through space on a pure black background, with distant slowly-drifting galaxies and nebulae, gently twinkling stars, occasional glowing comets, and random spaceships (Simpsons Rigellian UFO, TIE Fighter, X-Wing, Millennium Falcon, Star Destroyer) flying across the screen.
   - `matrix`: Classic green Matrix digital rain (Katakana, digits, and symbols) with glowing white-green leading glyphs and fading phosphor trails.
+  - `particles`: Glowing OLED-safe particle simulation spanning all monitors with three styles (`constellation` plexus mesh, `swarm` wandering gravity/flow-field ribbons, and `fireflies` drifting/pulsing motes, plus `random`), five color palettes (`aurora`, `ember`, `ocean`, `cyber`, `mono`, plus `random`), configurable count/speed/brightness/link-distance/trails, and persistent settings in `~/.config/wsaver/config.json`.
   - `pictures`: Photo slideshow from a chosen folder with 8 randomized Cairo transitions (`crossfade`, `fade_black`, `slide`, `push_cover`, `wipe`, `iris`, `blinds`, `tiles`), subtle Ken Burns pan & zoom motion, EXIF auto-orientation, background async preloading, OLED brightness cap (default `0.85`), bag-shuffle (no repeats per cycle), and multi-monitor support (independent per monitor or mirrored). Settings passed via CLI are remembered in `~/.config/wsaver/config.json`.
   - `label`: Pure black fullscreen window with a subtle drifting status label.
   - `blank`: Pure black screen with no graphics or text.
@@ -200,6 +203,7 @@ wsaver/
         ├── __init__.py             # Mode registry & view factory
         ├── drifting_label.py       # Drifting OLED-safe status label widget
         ├── matrix.py               # Matrix digital rain widget
+        ├── particles.py            # Glowing particle simulation (constellation/swarm/fireflies)
         ├── pictures.py             # Photo slideshow with transitions & Ken Burns
         └── starfield.py            # 3D perspective starfield + comets widget
 ```
