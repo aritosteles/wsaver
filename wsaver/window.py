@@ -34,6 +34,7 @@ class ScreensaverWindow(Gtk.ApplicationWindow):
     ) -> None:
         super().__init__(application=app, title="wsaver")
         self._wake_on_motion = wake_on_motion
+        self._content_widget = content_widget
         self._on_exit_request = on_exit_request
         self._shown_at = time.monotonic()
         self._initial_pointer: tuple[float, float] | None = None
@@ -87,6 +88,9 @@ class ScreensaverWindow(Gtk.ApplicationWindow):
         if self._wake_on_motion or event.keyval == Gdk.KEY_Escape:
             self._request_exit()
             return True
+        handler = getattr(self._content_widget, "handle_key_press", None)
+        if callable(handler):
+            return bool(handler(event))
         return False
 
     def _on_button_press(self, _widget: Gtk.Widget, _event: Gdk.EventButton) -> bool:

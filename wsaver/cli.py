@@ -4,20 +4,27 @@ from __future__ import annotations
 
 import argparse
 import os
+from pathlib import Path
 import sys
 
 from wsaver import __version__
+from wsaver.config import PicturesConfig, apply_cli_overrides, load_config
 from wsaver.views import MODES, available_mode_choices
 from wsaver.views.drifting_label import DriftingLabelView
+from wsaver.views.pictures import FIT_MODES, TRANSITION_CHOICES
 
 _EPILOG = """\
 examples:
-  wsaver                    Launch starfield screensaver immediately
-  wsaver -m random          Launch a random screensaver mode
-  wsaver -m label           Launch drifting text label mode
-  wsaver -d                 Run idle daemon synced with Ubuntu Power Settings
-  wsaver -d -m random       Run idle daemon picking a random mode each idle cycle
-  wsaver -d -t 120          Run idle daemon with a custom 120-second timeout
+  wsaver                                   Launch starfield screensaver immediately
+  wsaver -m pictures --pictures-dir ~/Pictures
+                                           Save ~/Pictures and launch photo slideshow
+  wsaver -m pictures                       Launch slideshow using the remembered folder
+  wsaver -m pictures --pictures-transition iris --pictures-brightness 0.75
+                                           Lock transition to iris and set 75% brightness
+  wsaver -m random                         Launch a random screensaver mode
+  wsaver -d                                Run idle daemon synced with Ubuntu Power Settings
+  wsaver -d -m random                      Run idle daemon picking a random mode each idle cycle
+  wsaver -d -t 120                         Run idle daemon with a custom 120-second timeout
 """
 
 
@@ -92,6 +99,84 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="SECONDS",
         help="Seconds between label position shifts in 'label' mode (default: %(default)s)",
     )
+
+    pic_defaults = PicturesConfig()
+    pic_group = parser.add_argument_group(
+        "pictures mode options",
+        "Settings passed here are automatically remembered in ~/.config/wsaver/config.json.",
+    )
+    pic_group.add_argument(
+        "--pictures-dir",
+        default=None,
+        metavar="PATH",
+        help="Folder containing images for 'pictures' mode (remembered once set)",
+    )
+    pic_group.add_argument(
+        "--pictures-duration",
+        type=float,
+        default=None,
+        metavar="SECONDS",
+        help=f"Seconds each image is displayed (default: {pic_defaults.duration})",
+    )
+    pic_group.add_argument(
+        "--pictures-transition-duration",
+        type=float,
+        default=None,
+        metavar="SECONDS",
+        help=(
+            "Duration of transition animations in seconds, 0 to disable "
+            f"(default: {pic_defaults.transition_duration})"
+        ),
+    )
+    pic_group.add_argument(
+        "--pictures-transition",
+        choices=TRANSITION_CHOICES,
+        default=None,
+        help=(
+            "Transition style between images, or 'random' to pick one each time "
+            f"(default: {pic_defaults.transition})"
+        ),
+    )
+    pic_group.add_argument(
+        "--pictures-brightness",
+        type=float,
+        default=None,
+        metavar="0.05..1.0",
+        help=(
+            "OLED brightness cap multiplier for photos "
+            f"(default: {pic_defaults.brightness})"
+        ),
+    )
+    pic_group.add_argument(
+        "--pictures-fit",
+        choices=FIT_MODES,
+        default=None,
+        help=(
+            "Image scaling mode: 'contain' (full photo with black bars) or "
+            f"'cover' (fill screen) (default: {pic_defaults.fit})"
+        ),
+    )
+    pic_group.add_argument(
+        "--ken-burns",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Enable or disable subtle Ken Burns pan & zoom motion (default: enabled)",
+    )
+    pic_group.add_argument(
+        "--pictures-recursive",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Scan subfolders inside --pictures-dir (default: enabled)",
+    )
+    pic_group.add_argument(
+        "--pictures-mirror",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help=(
+            "Mirror the same photo across all monitors instead of showing "
+            "independent photos per monitor (default: disabled)"
+        ),
+    )
     return parser
 
 
@@ -108,6 +193,23 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.timeout is not None and args.timeout <= 0:
         parser.error("--timeout (-t) must be a positive integer (seconds).")
+
+    if args.pictures_dir is not None:
+        pic_path = Path(args.pictures_dir).expanduser()
+        if not pic_path.is_dir():
+            parser.error(f"--pictures-dir does not exist or is not a directory: {pic_path}")
+
+    if args.pictures_duration is not None and args.pictures_duration < 1.0:
+        parser.error("--pictures-duration must be at least 1.0 second.")
+
+    if args.pictures_transition_duration is not None and args.pictures_transition_duration < 0.0:
+        parser.error("--pictures-transition-duration must be >= 0.0 seconds.")
+
+    if args.pictures_brightness is not None and not (0.05 <= args.pictures_brightness <= 1.0):
+        parser.error("--pictures-brightness must be between 0.05 and 1.0.")
+
+    config = load_config()
+    apply_cli_overrides(config, args)
 
     if not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
         print(

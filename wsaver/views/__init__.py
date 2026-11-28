@@ -12,8 +12,10 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 
+from wsaver.config import PicturesConfig, load_config
 from wsaver.views.drifting_label import DriftingLabelView
 from wsaver.views.matrix import MatrixRainView
+from wsaver.views.pictures import PicturesView, build_picture_views, has_pictures
 from wsaver.views.starfield import StarfieldView, StarfieldWorld
 
 
@@ -64,6 +66,21 @@ def _build_label_views(
     ]
 
 
+def _resolve_pictures_config(args: argparse.Namespace) -> PicturesConfig:
+    cfg = getattr(args, "pictures_config", None)
+    if isinstance(cfg, PicturesConfig):
+        return cfg
+    return load_config().pictures
+
+
+def _build_pictures_views(
+    args: argparse.Namespace, layout: DesktopLayout
+) -> list[Gtk.Widget]:
+    pic_cfg = _resolve_pictures_config(args)
+    monitor_sizes = [(m.width, m.height) for m in layout.monitors]
+    return build_picture_views(pic_cfg, monitor_sizes)
+
+
 def _build_blank_views(
     _args: argparse.Namespace, layout: DesktopLayout
 ) -> list[Gtk.Widget]:
@@ -79,6 +96,10 @@ MODES: dict[str, tuple[str, Callable[[argparse.Namespace, DesktopLayout], list[G
         "Classic green Matrix digital rain on a pure black background",
         _build_matrix_views,
     ),
+    "pictures": (
+        "Photo slideshow from a folder with random transitions and Ken Burns motion",
+        _build_pictures_views,
+    ),
     "label": (
         "Pure black screen with a drifting status label",
         _build_label_views,
@@ -89,7 +110,7 @@ MODES: dict[str, tuple[str, Callable[[argparse.Namespace, DesktopLayout], list[G
     ),
 }
 
-# Modes eligible when `--mode random` is used
+# Base modes eligible when `--mode random` is used ('pictures' is added automatically when configured)
 RANDOM_MODES: tuple[str, ...] = ("starfield", "matrix", "label")
 
 
@@ -105,7 +126,11 @@ def create_views(args: argparse.Namespace, layout: DesktopLayout) -> list[Gtk.Wi
 
     mode = args.mode
     if mode == "random":
-        mode = random.choice(RANDOM_MODES)
+        candidates = list(RANDOM_MODES)
+        pic_cfg = _resolve_pictures_config(args)
+        if has_pictures(pic_cfg.directory, recursive=pic_cfg.recursive):
+            candidates.append("pictures")
+        mode = random.choice(candidates)
 
     _, factory = MODES[mode]
     return factory(args, layout)
@@ -127,6 +152,7 @@ __all__ = [
     "MODES",
     "MatrixRainView",
     "MonitorRect",
+    "PicturesView",
     "RANDOM_MODES",
     "StarfieldView",
     "StarfieldWorld",
